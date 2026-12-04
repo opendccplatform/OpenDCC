@@ -171,4 +171,10 @@ std::string ViewportView::get_render_display_name(const TfToken& plugin_name)
 {
     return ViewportHydraEngine::get_render_display_name(plugin_name);
 }
+
+GfRect2i ViewportView::get_crop_region() const
+{
+    return get_gl_widget()->get_crop_region();
+}
+
 OPENDCC_NAMESPACE_CLOSE

@@ -258,7 +258,8 @@ GfVec3d ViewportUsdFaceScreenSnapStrategy::get_snap_point(const GfVec3d& start_p
     if (!is_valid_snap_state() || !stage)
         return get_fallback_snap_value(start_pos, start_drag, cur_drag);
 
-    const auto pick_collection = create_pick_collection(m_selection_list, HdReprSelector(HdReprTokens->refined, HdReprTokens->hull));
+    const auto pick_collection =
+        create_pick_collection(m_selection_list, HdReprSelector(HdReprTokens->refinedWireOnSurf, HdReprTokens->refinedWireOnSurf));
 
     const auto view_dim = m_viewport_view->get_viewport_dimensions();
     const int radius = 30;

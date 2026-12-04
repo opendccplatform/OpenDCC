@@ -18,7 +18,7 @@ def compare_images(before, after, roi=oiio.ROI.All):
 
 
 class ImageDiffingTestCase(unittest.TestCase):
-    def capture_viewport(self, view, path, ready=None, timeout=10):
+    def capture_viewport(self, view, path, ready=None, timeout=10, *, before_capture=None):
         """Capture a stable expected image; the default 10-second timeout bounds redraw waits."""
         path = Path(path).resolve()
         previous = None
@@ -30,6 +30,8 @@ class ImageDiffingTestCase(unittest.TestCase):
             # Give queued redraws 25 ms between samples without blocking Qt's event loop.
             QtCore.QTimer.singleShot(25, loop.quit)
             loop.exec_()
+            if before_capture is not None:
+                before_capture()
             image = view.grab_framebuffer()
             self.assertFalse(image.isNull(), "Viewport framebuffer is empty")
             self.assertTrue(image.save(str(path)), "Could not save " + str(path))

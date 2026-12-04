@@ -19,3 +19,24 @@ opendcc_add_python_test(ViewportPanelTests SOURCE test_viewport_panel.py GUI ENV
 if(DCC_TESTS_GUI)
     set_tests_properties(ViewportPanelTests PROPERTIES TIMEOUT 180)
 endif()
+
+opendcc_add_cpp_test(
+    ToolRegistryTests
+    SOURCE
+    test_tool_registry.cpp
+    TARGET
+    opendcc_lib
+    SUITES
+    ToolRegistry)
+opendcc_add_cpp_test(
+    ViewportManipulatorTests
+    SOURCE
+    test_viewport_manipulator.cpp
+    TARGET
+    opendcc_lib
+    SUITES
+    ViewportManipulators)
+opendcc_add_python_test(ToolApiTests SOURCE test_tool_api.py)
+opendcc_add_python_test(ToolGuiTests SOURCE test_tool_gui.py GUI ENV ${_viewport_test_environment})
+opendcc_add_python_test(PythonManipulatorGoldenImagesTests SOURCE test_python_manipulator_golden_images.py GUI ENV
+                        ${_viewport_test_environment})

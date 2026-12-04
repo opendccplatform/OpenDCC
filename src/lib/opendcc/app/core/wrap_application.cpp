@@ -12,6 +12,7 @@
 #include "opendcc/app/core/undo/block.h"
 #include "opendcc/app/core/undo/stack.h"
 #include "opendcc/app/viewport/iviewport_tool_context.h"
+#include "opendcc/app/viewport/wrap_tool_context.h"
 #include "opendcc/app/viewport/viewport_scene_context.h"
 #include "opendcc/app/viewport/viewport_view.h"
 #include "opendcc/app/viewport/viewport_widget.h"
@@ -49,14 +50,14 @@ QSettings* get_ui_settings(Application* self)
     return ApplicationUI::instance().get_main_window()->get_settings();
 }
 
-void app_set_current_viewport_tool(Application* self, IViewportToolContext* tool)
+void app_set_current_viewport_tool(Application* self, object tool)
 {
-    ApplicationUI::instance().set_current_viewport_tool(tool);
+    py_interp::bind::set_python_viewport_tool(std::move(tool));
 }
 
-IViewportToolContext* app_get_current_viewport_tool(Application* self)
+object app_get_current_viewport_tool(Application* self)
 {
-    return ApplicationUI::instance().get_current_viewport_tool();
+    return py_interp::bind::get_python_viewport_tool(ApplicationUI::instance().get_current_viewport_tool());
 }
 
 static std::shared_ptr<ViewportView> get_active_view(Application* self)

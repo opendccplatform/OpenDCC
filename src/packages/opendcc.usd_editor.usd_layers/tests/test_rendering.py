@@ -3,6 +3,7 @@
 
 import os
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,7 +70,11 @@ class LayerRenderingTests(ImageDiffingTestCase):
         self.assertEqual(image.devicePixelRatio(), 1)
         actual = Path(name + ".png")
         self.assertTrue(image.save(str(actual)))
-        reference = Path(__file__).parent / "baseline" / actual.name
+        baseline = Path(__file__).parent / "baseline"
+        # Qt uses different font metrics and rasterization on Linux.
+        if sys.platform.startswith("linux"):
+            baseline /= "linux"
+        reference = baseline / actual.name
         if os.environ.get("OPENDCC_UPDATE_LAYER_BASELINES") == "1":
             reference.parent.mkdir(parents=True, exist_ok=True)
             self.assertTrue(image.save(str(reference)))

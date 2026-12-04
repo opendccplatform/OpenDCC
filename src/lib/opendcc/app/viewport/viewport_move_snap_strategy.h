@@ -13,6 +13,7 @@ OPENDCC_NAMESPACE_OPEN
 class OPENDCC_API ViewportSnapStrategy
 {
 public:
+    virtual ~ViewportSnapStrategy() = default;
     virtual PXR_NS::GfVec3d get_snap_point(const PXR_NS::GfVec3d& start_pos, const PXR_NS::GfVec3d& start_drag, const PXR_NS::GfVec3d& cur_drag) = 0;
 };
 

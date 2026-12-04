@@ -926,13 +926,13 @@ void ViewportGLWidget::set_render_settings_to_engine()
 
 void ViewportGLWidget::mousePressEvent(QMouseEvent* event)
 {
+    const auto point = event->pos();
+    m_mousex = point.x();
+    m_mousey = point.y();
     if (m_mouse_control_mode == MouseControlMode::NONE && (event->modifiers() & Qt::AltModifier))
     {
         if (m_enable_camera_navigation_undo)
             m_tool_undo_block = std::make_unique<commands::UsdEditsUndoBlock>();
-        QPoint point = event->pos();
-        m_mousex = point.x();
-        m_mousey = point.y();
 
         Qt::MouseButton button = event->button();
 
@@ -968,13 +968,13 @@ void ViewportGLWidget::mousePressEvent(QMouseEvent* event)
 
 void ViewportGLWidget::mouseDoubleClickEvent(QMouseEvent* event)
 {
+    const auto point = event->pos();
+    m_mousex = point.x();
+    m_mousey = point.y();
     if (m_mouse_control_mode == MouseControlMode::NONE && (event->modifiers() & Qt::AltModifier))
     {
         if (m_enable_camera_navigation_undo)
             m_tool_undo_block = std::make_unique<commands::UsdEditsUndoBlock>();
-        QPoint point = event->pos();
-        m_mousex = point.x();
-        m_mousey = point.y();
 
         Qt::MouseButton button = event->button();
 

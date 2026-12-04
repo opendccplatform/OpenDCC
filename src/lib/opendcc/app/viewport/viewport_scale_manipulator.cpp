@@ -64,6 +64,9 @@ void ViewportScaleManipulator::on_mouse_press(const ViewportMouseEvent& mouse_ev
 
     m_drag_direction = (directions[m_scale_mode] * m_gizmo_data.gizmo_matrix.ExtractRotationMatrix()).GetNormalized();
     m_compute_intersection_point = delta_computations[m_scale_mode];
+    // The same manipulator can draw in other panes while this viewport owns the drag.
+    const auto drag_frustum = compute_view_frustum(viewport_view);
+    m_view_projection = drag_frustum.ComputeViewMatrix() * drag_frustum.ComputeProjectionMatrix();
 
     if (m_scale_mode == ScaleMode::XYZ)
     {
@@ -156,9 +159,9 @@ void ViewportScaleManipulator::draw(const ViewportViewPtr& viewport_view, Viewpo
         return;
 
     GfMatrix4d proj_matrix = frustum.ComputeProjectionMatrix();
-    m_view_projection = frustum.ComputeViewMatrix() * proj_matrix;
+    const auto view_projection = frustum.ComputeViewMatrix() * proj_matrix;
     GfMatrix4d model_matrix = GfMatrix4d().SetScale(screen_factor) * m_gizmo_data.gizmo_matrix;
-    GfMatrix4d vp_matrix = model_matrix * m_view_projection;
+    GfMatrix4d vp_matrix = model_matrix * view_projection;
     GfMatrix4f vp_matrixf = GfMatrix4f(vp_matrix);
 
     if (m_handle_id_to_axis.empty())
@@ -228,9 +231,7 @@ GfVec3f ViewportScaleManipulator::get_delta() const
             const auto div = result[i] / m_step;
             const auto integer = static_cast<int64_t>(div);
             auto delta = m_step * integer + m_step * std::ceil(div - integer);
-            result[i] = m_step_mode == StepMode::ABSOLUTE_MODE ? (delta + m_gizmo_data.scale[i]) / m_gizmo_data.scale[i]
-                        : GfIsClose(delta, 0, 0.000001)        ? 1.0
-                                                               : delta;
+            result[i] = m_step_mode == StepMode::ABSOLUTE_MODE ? (delta + m_gizmo_data.scale[i]) / m_gizmo_data.scale[i] : delta + 1.0;
         }
     }
     return result;

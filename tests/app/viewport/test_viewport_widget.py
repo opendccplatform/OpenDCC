@@ -91,6 +91,7 @@ class TestViewportWidget(ImageDiffingTestCase):
         for method, args in (
             (view.get_widget, ()),
             (view.get_camera, ()),
+            (view.get_crop_region, ()),
             (view.get_viewport_dimensions, ()),
             (view.grab_framebuffer, ()),
             (view.get_scene_context_type, ()),

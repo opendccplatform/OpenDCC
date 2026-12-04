@@ -9,6 +9,7 @@
 #include <tuple>
 
 OPENDCC_PYBIND_BOOST_BRIDGE(PXR_NS::GfCamera, "pxr.Gf.Camera")
+OPENDCC_PYBIND_BOOST_BRIDGE(PXR_NS::GfRect2i, "pxr.Gf.Rect2i")
 
 OPENDCC_NAMESPACE_OPEN
 using namespace pybind11;
@@ -32,6 +33,7 @@ void py_interp::bind::wrap_viewport_view(pybind11::module& m)
         .def_static("finish_preset_camera_settings_edit", &ViewportCameraController::finish_preset_camera_settings_edit)
         .def("get_navigation_camera", &ViewportView::get_navigation_camera)
         .def("set_navigation_camera", &ViewportView::set_navigation_camera)
+        .def("get_crop_region", &ViewportView::get_crop_region)
         .def("get_viewport_dimensions",
              [](const ViewportView& view) {
                  const auto dimensions = view.get_viewport_dimensions();

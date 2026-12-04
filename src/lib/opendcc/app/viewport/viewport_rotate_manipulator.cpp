@@ -61,7 +61,10 @@ void ViewportRotateManipulator::on_mouse_press(const ViewportMouseEvent& mouse_e
 
     m_rotate_mode = iter->second;
     if (m_orientation == Orientation::GIMBAL && m_rotate_mode == RotateMode::XYZ)
+    {
+        m_rotate_mode = RotateMode::NONE;
         return;
+    }
 
     const auto gizmo_center = m_gizmo_data.gizmo_matrix.ExtractTranslation();
     const auto intersection_point = compute_sphere_intersection(viewport_view, compute_screen_factor(viewport_view, gizmo_center), gizmo_center,
@@ -208,38 +211,43 @@ void ViewportRotateManipulator::draw(const ViewportViewPtr& viewport_view, Viewp
     axeZ.Normalize();
 
     GfPlane camera_plane(view, orig);
-    GfVec3f right, frnt;
+    GfVec3f right;
     view.Normalize();
 
     right = up ^ view;
     right.Normalize();
 
-    draw_utils::draw_outlined_circle(draw_manager, vp_matrixf, *colors[RotateMode::XYZ].transparent, *colors[RotateMode::XYZ].color, orig, right, up,
-                                     1, 0, m_axis_to_handle_id[RotateMode::XYZ]);
     if (m_orientation != Orientation::GIMBAL)
+    {
+        draw_utils::draw_outlined_circle(draw_manager, vp_matrixf, *colors[RotateMode::XYZ].transparent, *colors[RotateMode::XYZ].color, orig, right,
+                                         up, 1, 0, m_axis_to_handle_id[RotateMode::XYZ]);
         draw_utils::draw_circle(draw_manager, GfMatrix4f().SetScale(1.15) * vp_matrixf, *colors[RotateMode::VIEW].color, orig, right, up, 1, 0,
                                 m_axis_to_handle_id[RotateMode::VIEW]);
+    }
 
-    right = view ^ axeX;
-    right.Normalize();
-    frnt = right ^ axeX;
-    frnt.Normalize();
-    draw_utils::draw_circle_half(draw_manager, vp_matrixf, *colors[RotateMode::X].color, orig, right, frnt, camera_plane, 1,
-                                 m_axis_to_handle_id[RotateMode::X]);
-
-    right = view ^ axeY;
-    right.Normalize();
-    frnt = right ^ axeY;
-    frnt.Normalize();
-    draw_utils::draw_circle_half(draw_manager, vp_matrixf, *colors[RotateMode::Y].color, orig, right, frnt, camera_plane, 1,
-                                 m_axis_to_handle_id[RotateMode::Y]);
-
-    right = view ^ axeZ;
-    right.Normalize();
-    frnt = right ^ axeZ;
-    frnt.Normalize();
-    draw_utils::draw_circle_half(draw_manager, vp_matrixf, *colors[RotateMode::Z].color, orig, right, frnt, camera_plane, 1,
-                                 m_axis_to_handle_id[RotateMode::Z]);
+    const auto draw_axis_circle = [&](const GfVec3f& axis, RotateMode mode) {
+        auto right = view ^ axis;
+        constexpr float view_alignment_epsilon = 1e-6f;
+        constexpr float reference_axis_alignment_limit = 0.9f;
+        const bool view_aligned = GfIsClose(right.GetLength(), 0.0f, view_alignment_epsilon);
+        if (view_aligned)
+        {
+            // A view-aligned axis has no front/back half and needs a nondegenerate basis.
+            const auto reference = std::abs(axis[1]) < reference_axis_alignment_limit ? GfVec3f::YAxis() : GfVec3f::XAxis();
+            right = reference ^ axis;
+        }
+        right.Normalize();
+        auto front = right ^ axis;
+        front.Normalize();
+        if (view_aligned)
+            draw_utils::draw_circle(draw_manager, vp_matrixf, *colors[mode].color, orig, right, front, 1, 1, m_axis_to_handle_id[mode]);
+        else
+            draw_utils::draw_circle_half(draw_manager, vp_matrixf, *colors[mode].color, orig, right, front, camera_plane, 1,
+                                         m_axis_to_handle_id[mode]);
+    };
+    draw_axis_circle(axeX, RotateMode::X);
+    draw_axis_circle(axeY, RotateMode::Y);
+    draw_axis_circle(axeZ, RotateMode::Z);
 
     switch (m_rotate_mode)
     {

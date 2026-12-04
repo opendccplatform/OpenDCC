@@ -14,6 +14,7 @@ class ViewportUiDrawManager;
 class OPENDCC_API IViewportManipulator
 {
 public:
+    virtual ~IViewportManipulator() = default;
     virtual void on_mouse_press(const ViewportMouseEvent& mouse_event, const ViewportViewPtr& viewport_view, ViewportUiDrawManager* draw_manager) = 0;
     virtual void on_mouse_move(const ViewportMouseEvent& mouse_event, const ViewportViewPtr& viewport_view, ViewportUiDrawManager* draw_manager) = 0;
     virtual void on_mouse_release(const ViewportMouseEvent& mouse_event, const ViewportViewPtr& viewport_view,

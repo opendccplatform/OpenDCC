@@ -21,6 +21,9 @@ const int ViewportUiDrawManager::m_pick_radius = 6;
 
 namespace
 {
+    constexpr int circle_segment_count = 50;
+    constexpr double circle_angle_step = 2.0 * M_PI / circle_segment_count;
+
     static const GLuint stipple_pattern[] = {
         0x55555555, // 0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#
         0x00000000, // 00000000000000000000000000000000
@@ -566,6 +569,51 @@ void ViewportUiDrawManager::arc(const GfVec3f& center, const GfVec3f& start, con
     draw_arc(start_normalized, end_normalized, MAX_SEGMENTS);
 }
 
+void ViewportUiDrawManager::cone(const GfVec3f& base, const GfVec3f& dir, float radius, float height, bool filled)
+{
+    constexpr float direction_length_epsilon = 1e-6f;
+    constexpr float reference_axis_alignment_limit = 0.9f;
+    constexpr int segment_count = 30;
+    constexpr double angle_step = 2.0 * M_PI / segment_count;
+
+    if (GfIsClose(dir.GetLength(), 0.0f, direction_length_epsilon))
+        return;
+
+    const auto axis = dir.GetNormalized();
+    const auto reference = std::abs(axis[1]) < reference_axis_alignment_limit ? GfVec3f::YAxis() : GfVec3f::XAxis();
+    const auto x = GfCross(axis, reference).GetNormalized();
+    const auto y = GfCross(axis, x);
+    const auto tip = base + axis * height;
+    const auto append_vertex = [this](const GfVec3f& position, const GfVec3f& normal) {
+        m_current_draw_call.vertex_buffer.push_back(position);
+        if (m_current_draw_call.paint_style == PaintStyle::SHADED)
+            m_current_draw_call.vertex_buffer.push_back(normal);
+    };
+    set_prim_type(filled ? PrimitiveTypeTriangles : PrimitiveTypeLines);
+    for (int i = 0; i < segment_count; ++i)
+    {
+        const auto angle = i * angle_step;
+        const auto next_angle = (i + 1) * angle_step;
+        const GfVec3f radial = x * std::cos(angle) + y * std::sin(angle);
+        const GfVec3f next_radial = x * std::cos(next_angle) + y * std::sin(next_angle);
+        const auto normal = (radial * height + axis * radius).GetNormalized();
+        const auto next_normal = (next_radial * height + axis * radius).GetNormalized();
+        append_vertex(base + radial * radius, normal);
+        append_vertex(base + next_radial * radius, next_normal);
+        append_vertex(tip, (normal + next_normal).GetNormalized());
+        if (filled)
+        {
+            append_vertex(base, -axis);
+            append_vertex(base + next_radial * radius, -axis);
+            append_vertex(base + radial * radius, -axis);
+        }
+        else
+        {
+            append_vertex(base + radial * radius, normal);
+        }
+    }
+}
+
 void draw_utils::draw_axis(ViewportUiDrawManager* draw_manager, const GfMatrix4f& mvp, const PXR_NS::GfMatrix4f& model, const GfVec4f& color,
                            const GfVec3f& orig, const GfVec3f& axis, const GfVec3f& vtx, const GfVec3f& vty, float fct, float fct2,
                            uint32_t selection_id)
@@ -584,19 +632,23 @@ void draw_utils::draw_axis(ViewportUiDrawManager* draw_manager, const GfMatrix4f
     draw_manager->set_mvp_matrix(mvp);
     draw_manager->set_paint_style(ViewportUiDrawManager::PaintStyle::SHADED);
     std::vector<GfVec3f> points;
-    for (int i = 0; i <= 30; i++)
+    constexpr int segment_count = 30;
+    constexpr double angle_step = 2.0 * M_PI / segment_count;
+    for (int i = 0; i <= segment_count; i++)
     {
         GfVec3f p0, p1, p2;
         GfVec3f n0, n1, n2;
 
-        p0 = vtx * cos(((2 * M_PI) / 30.0f) * i) * fct;
-        p0 += vty * sin(((2 * M_PI) / 30.0f) * i) * fct;
+        const auto angle = i * angle_step;
+        const auto next_angle = (i + 1) * angle_step;
+        p0 = vtx * cos(angle) * fct;
+        p0 += vty * sin(angle) * fct;
         n0 = p0.GetNormalized();
         p0 += axis * fct2;
         p0 += orig;
 
-        p1 = vtx * cos(((2 * M_PI) / 30.0f) * (i + 1)) * fct;
-        p1 += vty * sin(((2 * M_PI) / 30.0f) * (i + 1)) * fct;
+        p1 = vtx * cos(next_angle) * fct;
+        p1 += vty * sin(next_angle) * fct;
         n1 = p1.GetNormalized();
         p1 += axis * fct2;
         p1 += orig;
@@ -740,11 +792,11 @@ void draw_utils::draw_circle(ViewportUiDrawManager* draw_manager, const GfMatrix
     draw_manager->set_paint_style(ViewportUiDrawManager::PaintStyle::FLAT);
     draw_manager->set_line_width(lines_width);
     std::vector<GfVec3f> points;
-    for (int i = 0; i < 50; i++)
+    for (int i = 0; i < circle_segment_count; i++)
     {
-        GfVec3f vt;
-        vt = vtx * cos((2 * M_PI / 50) * i);
-        vt += vty * sin((2 * M_PI / 50) * i);
+        const auto angle = i * circle_angle_step;
+        GfVec3f vt = vtx * cos(angle);
+        vt += vty * sin(angle);
         vt += orig;
         points.push_back(vt);
     }
@@ -761,11 +813,13 @@ void draw_utils::draw_circle_half(ViewportUiDrawManager* draw_manager, const GfM
     draw_manager->set_paint_style(ViewportUiDrawManager::PaintStyle::FLAT);
     draw_manager->set_line_width(1.0f);
     std::vector<GfVec3f> points;
-    for (int i = 0; i < 30; i++)
+    constexpr int segment_count = 30;
+    constexpr double angle_step = M_PI / segment_count;
+    for (int i = 0; i < segment_count; i++)
     {
-        GfVec3f vt;
-        vt = vtx * cos((M_PI / 30) * i);
-        vt += vty * sin((M_PI / 30) * i);
+        const auto angle = i * angle_step;
+        GfVec3f vt = vtx * cos(angle);
+        vt += vty * sin(angle);
         vt += orig;
         if (!camera_plane.IntersectsPositiveHalfSpace(vt))
         {
@@ -823,11 +877,11 @@ void draw_utils::draw_outlined_circle(ViewportUiDrawManager* draw_manager, const
     draw_manager->set_paint_style(ViewportUiDrawManager::PaintStyle::FLAT);
     std::vector<GfVec3f> filled_circle_points;
     filled_circle_points.push_back(orig);
-    for (int i = 0; i <= 50; i++)
+    for (int i = 0; i <= circle_segment_count; i++)
     {
-        GfVec3f vt;
-        vt = vtx * cos((2 * M_PI / 50) * i);
-        vt += vty * sin((2 * M_PI / 50) * i);
+        const auto angle = i * circle_angle_step;
+        GfVec3f vt = vtx * cos(angle);
+        vt += vty * sin(angle);
         vt += orig;
         filled_circle_points.push_back(vt);
     }
@@ -841,11 +895,11 @@ void draw_utils::draw_outlined_circle(ViewportUiDrawManager* draw_manager, const
     draw_manager->set_paint_style(ViewportUiDrawManager::PaintStyle::FLAT);
     draw_manager->set_line_width(outline_width);
     std::vector<GfVec3f> points;
-    for (int i = 0; i <= 50; i++)
+    for (int i = 0; i <= circle_segment_count; i++)
     {
-        GfVec3f vt;
-        vt = vtx * cos((2 * M_PI / 50) * i);
-        vt += vty * sin((2 * M_PI / 50) * i);
+        const auto angle = i * circle_angle_step;
+        GfVec3f vt = vtx * cos(angle);
+        vt += vty * sin(angle);
         vt += orig;
         points.push_back(vt);
     }

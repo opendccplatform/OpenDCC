@@ -126,6 +126,7 @@ set(python_headers
     core/wrap_logging.h
     core/wrap_undo.h
     core/wrap_selection_list.h
+    viewport/wrap_viewport_manipulator.h
     viewport/wrap_tool_context.h
     viewport/wrap_tool_settings_registry.h
     ui/wrap_node_icon_registry.h
@@ -146,6 +147,7 @@ set(python_src
     core/wrap_logging.cpp
     core/wrap_undo.cpp
     core/wrap_selection_list.cpp
+    viewport/wrap_viewport_manipulator.cpp
     viewport/wrap_tool_context.cpp
     viewport/wrap_tool_settings_registry.cpp
     ui/wrap_node_icon_registry.cpp

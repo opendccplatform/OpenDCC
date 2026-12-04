@@ -6,6 +6,7 @@
 #pragma once
 #include "opendcc/opendcc.h"
 #include <pxr/base/gf/camera.h>
+#include <pxr/base/gf/rect2i.h>
 #include <memory>
 #include "opendcc/app/viewport/viewport_camera_controller.h"
 #include <QImage>
@@ -83,6 +84,8 @@ public:
     void set_exposure(float exposure);
     /** @brief Return the viewport's exposure in stops. */
     float get_exposure() const;
+    /** @brief Return the active render crop; an invalid rectangle means cropping is disabled. */
+    PXR_NS::GfRect2i get_crop_region() const;
     void set_selected(const SelectionList& selection_list, const RichSelection& rich_selection = RichSelection());
     PXR_NS::TfToken get_scene_context_type() const;
     static PXR_NS::TfTokenVector get_render_plugins();

@@ -95,9 +95,55 @@ namespace base::pybind_bridge
         }
     };
 
+    template <class T>
+    struct OPENDCC_API_HIDDEN qt_enum_caster
+    {
+        PYBIND11_TYPE_CASTER(T, pybind11::detail::const_name("Qt enum"));
+
+        bool load(pybind11::handle src, bool)
+        {
+            auto converter = Shiboken::Conversions::getConverter(pybind11::detail::type_caster<T>::cpp_name);
+            if (!converter)
+                return false;
+            auto convert = Shiboken::Conversions::isPythonToCppConvertible(converter, src.ptr());
+            if (!convert)
+            {
+                if (!PyLong_Check(src.ptr()))
+                    return false;
+                value = T(pybind11::cast<int>(src));
+                return true;
+            }
+            convert(src.ptr(), &value);
+            return !PyErr_Occurred();
+        }
+
+        static pybind11::handle cast(T value, pybind11::return_value_policy, pybind11::handle)
+        {
+            auto converter = Shiboken::Conversions::getConverter(pybind11::detail::type_caster<T>::cpp_name);
+            if (!converter)
+                throw pybind11::cast_error("Qt enum converter is not registered");
+            auto result = Shiboken::Conversions::copyToPython(converter, &value);
+            if (!result)
+                throw pybind11::error_already_set();
+            return result;
+        }
+    };
 }
 
 OPENDCC_NAMESPACE_CLOSE
+
+#define OPENDCC_PYBIND_SHIBOKEN_ENUM_BRIDGE(cpp_type, type_name)                                            \
+    namespace pybind11                                                                                      \
+    {                                                                                                       \
+        namespace detail                                                                                    \
+        {                                                                                                   \
+            template <>                                                                                     \
+            struct type_caster<cpp_type> : OPENDCC_NAMESPACE::base::pybind_bridge::qt_enum_caster<cpp_type> \
+            {                                                                                               \
+                static constexpr const char* cpp_name = type_name;                                          \
+            };                                                                                              \
+        }                                                                                                   \
+    }
 
 #define OPENDCC_PYBIND_SHIBOKEN_BRIDGE(cpp_type)                                                         \
     namespace pybind11                                                                                   \

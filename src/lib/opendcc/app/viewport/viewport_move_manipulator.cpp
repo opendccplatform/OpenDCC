@@ -70,6 +70,9 @@ void ViewportMoveManipulator::on_mouse_press(const ViewportMouseEvent& mouse_eve
 
     m_drag_plane_translation = m_gizmo_matrix.ExtractTranslation();
     m_compute_intersection_point = delta_computations[m_move_mode];
+    // The same manipulator can draw in other panes while this viewport owns the drag.
+    const auto drag_frustum = compute_view_frustum(viewport_view);
+    m_view_projection = drag_frustum.ComputeViewMatrix() * drag_frustum.ComputeProjectionMatrix();
 
     m_compute_intersection_point(viewport_view, m_drag_plane_translation, m_drag_direction, m_view_projection, mouse_event.x(), mouse_event.y(),
                                  m_start_drag_point);
@@ -143,8 +146,8 @@ void ViewportMoveManipulator::draw(const ViewportViewPtr& viewport_view, Viewpor
 
     GfMatrix4d proj_matrix = frustum.ComputeProjectionMatrix();
     GfMatrix4d model_matrix = GfMatrix4d().SetScale(screen_factor) * m_gizmo_matrix;
-    m_view_projection = frustum.ComputeViewMatrix() * proj_matrix;
-    GfMatrix4d vp_matrix = model_matrix * m_view_projection;
+    const auto view_projection = frustum.ComputeViewMatrix() * proj_matrix;
+    GfMatrix4d vp_matrix = model_matrix * view_projection;
     GfMatrix4f vp_matrixf = GfMatrix4f(vp_matrix);
 
     if (m_handle_id_to_axis.empty())
@@ -180,7 +183,7 @@ void ViewportMoveManipulator::draw(const ViewportViewPtr& viewport_view, Viewpor
     else
     {
         GfMatrix4d model_matrix = GfMatrix4d().SetScale(0.1 * screen_factor);
-        GfMatrix4f mvp = GfMatrix4f(model_matrix.SetTranslateOnly(m_gizmo_matrix.ExtractTranslation()) * m_view_projection);
+        GfMatrix4f mvp = GfMatrix4f(model_matrix.SetTranslateOnly(m_gizmo_matrix.ExtractTranslation()) * view_projection);
         const auto up = GfVec3f(frustum.ComputeUpVector()).GetNormalized();
         const auto right = GfVec3f(up ^ frustum.ComputeViewDirection()).GetNormalized();
         draw_utils::draw_outlined_circle(draw_manager, mvp, *(colors[MoveMode::XYZ].transparent), *(colors[MoveMode::XYZ].color), GfVec3f(0, 0, 0),
